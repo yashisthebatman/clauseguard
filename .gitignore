@@ -13,6 +13,7 @@ data/raw/*.pdf
 data/index_manifest.json
 data/raw_official/*.pdf
 data/raw_official/*.pdf.meta.json
+data/uploads/
 eval/results.json
 eval/results.md
 eval/latest_results.json
