@@ -37,6 +37,7 @@
 
     <div class="field-label" id="fy-label">Financial year</div>
     <div class="segmented" role="group" aria-labelledby="fy-label" id="fy-group">
+      <button type="button" data-fy="2026-27">2026–27</button>
       <button type="button" data-fy="2025-26" class="active">2025–26</button>
       <button type="button" data-fy="2024-25">2024–25</button>
       <button type="button" data-fy="all">All years</button>
@@ -58,14 +59,49 @@
     </select>
 
     <button id="ask" class="ask-btn" type="button">Ask with citations</button>
-    <p class="ask-hint">Streams the answer, then verifies every citation against the retrieved passages.</p>
+    <div class="ask-meta-row">
+      <p class="ask-hint">Streams the answer, then verifies every citation. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to ask.</p>
+      <span id="char-count" class="mono-note">0 / 2000</span>
+    </div>
 
     <div class="examples">
       <div class="field-label">Try one of these</div>
-      <button type="button" class="example">What are the Section 115BAC slabs in FY 2025-26?</button>
-      <button type="button" class="example">GST rates under the two-slab structure from 22 September 2025?</button>
-      <button type="button" class="example">What was the Section 87A rebate limit in FY 2024-25?</button>
-      <button type="button" class="example">Tax rate on cryptocurrency under Section 115BBH?</button>
+      <button type="button" class="example" data-fy="2025-26" data-status="active" data-doc-type="finance_act">What are the Section 115BAC slabs in FY 2025-26?</button>
+      <button type="button" class="example" data-fy="2025-26" data-status="active" data-doc-type="notification">GST rates under the two-slab structure from 22 September 2025?</button>
+      <button type="button" class="example" data-fy="2024-25" data-status="superseded" data-doc-type="finance_act">What was the Section 87A rebate limit in FY 2024-25?</button>
+      <button type="button" class="example" data-fy="2025-26" data-status="active" data-doc-type="all">Tax rate on cryptocurrency under Section 115BBH?</button>
+    </div>
+
+    <div class="upload-panel">
+      <div class="field-label">Add your own document</div>
+      <p class="upload-note">PDF, Markdown or text — up to 25 MB. It is stored on this machine and indexed immediately. Tag it with its financial year so answers never mix years.</p>
+      <input type="file" id="upload-file" class="file-input" accept=".pdf,.md,.markdown,.txt" />
+      <label for="upload-file" id="upload-label" class="file-label">Choose a file…</label>
+      <div class="upload-grid">
+        <div>
+          <label for="upload-fy">Financial year</label>
+          <input type="text" id="upload-fy" value="2025-26" maxlength="7" />
+        </div>
+        <div>
+          <label for="upload-type">Type</label>
+          <select id="upload-type">
+            <option value="manual">My document</option>
+            <option value="finance_act">Finance Act</option>
+            <option value="circular">Circular</option>
+            <option value="notification">Notification</option>
+          </select>
+        </div>
+        <div>
+          <label for="upload-status">Status</label>
+          <select id="upload-status">
+            <option value="active">Active</option>
+            <option value="superseded">Superseded</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="upload-btn" class="upload-btn">Upload &amp; index</button>
+      <p id="upload-status-msg" class="upload-status" role="status"></p>
+      <div id="my-documents"></div>
     </div>
   </section>
 
@@ -78,6 +114,7 @@
         </div>
       </article>
       <div id="meta-strip" class="meta-strip hidden"></div>
+      <p id="cite-tip" class="mono-note cite-tip hidden">Tip: click a citation chip in the answer to jump to its passage in the inspector.</p>
     </section>
 
     <section class="inspector" aria-label="Retrieved passages">

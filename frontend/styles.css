@@ -77,7 +77,7 @@ body {
 }
 @media (max-width: 920px) { .console { position: static; } }
 .console label, .field-label { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 6px; }
-textarea, select {
+textarea, select, input[type="text"] {
   width: 100%; background: var(--panel-2); color: var(--text);
   border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
   font-family: inherit; font-size: 14.5px; resize: vertical;
@@ -100,6 +100,51 @@ textarea::placeholder { color: #6d7d71; }
 .ask-btn:hover { background: #f2b23e; }
 .ask-btn:disabled { opacity: .55; cursor: wait; }
 .ask-hint { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+.ask-meta-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ask-meta-row kbd {
+  font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--text);
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px;
+  background: var(--panel-2);
+}
+#char-count { padding-top: 3px; white-space: nowrap; }
+.cite-tip { margin-top: 10px; }
+
+/* ---------- upload panel ---------- */
+.upload-panel {
+  margin-top: 14px; padding-top: 16px; border-top: 1px dashed var(--line);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.upload-note { color: var(--muted); font-size: 12.5px; margin: 0; }
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.file-label {
+  display: block; text-align: center; cursor: pointer;
+  border: 1.5px dashed var(--line); border-radius: 10px; padding: 12px;
+  color: var(--muted); font-size: 13.5px; font-weight: 600;
+}
+.file-label:hover { border-color: var(--amber-deep); color: var(--text); }
+.file-input:focus-visible + .file-label { outline: 2px solid var(--amber); outline-offset: 2px; }
+.upload-grid { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; }
+.upload-grid label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+.upload-grid input, .upload-grid select { padding: 8px 9px; font-size: 13px; }
+.upload-btn {
+  padding: 11px; border-radius: 10px; border: 1px solid var(--amber-deep);
+  background: transparent; color: var(--amber); font-family: "Archivo", sans-serif;
+  font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.upload-btn:hover { background: rgba(232, 163, 23, 0.12); }
+.upload-btn:disabled { opacity: .5; cursor: wait; }
+.upload-status { font-size: 12.5px; margin: 0; min-height: 1em; color: var(--muted); }
+.upload-status.ok { color: #35c48d; }
+.upload-status.err { color: var(--danger); }
+.my-doc { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; margin-top: 7px; }
+.my-doc .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-doc .sub { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--muted); }
+.my-doc .del {
+  background: transparent; border: 1px solid var(--line); color: var(--muted);
+  border-radius: 7px; padding: 5px 10px; font-size: 12px; cursor: pointer; flex-shrink: 0;
+}
+.my-doc .del:hover { color: var(--danger); border-color: var(--danger); }
 .examples { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
 .example {
   text-align: left; background: transparent; border: 1px solid var(--line); color: var(--muted);
@@ -186,6 +231,10 @@ textarea::placeholder { color: #6d7d71; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .hero, .layout { animation: rise .55s ease both; }
 .layout { animation-delay: .08s; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

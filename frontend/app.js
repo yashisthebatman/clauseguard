@@ -17,15 +17,40 @@ function segmented(groupId, attr, fallback) {
 segmented("#fy-group", "fy", "2025-26");
 segmented("#status-group", "status", "active");
 
+function setSegmented(groupId, attr, value) {
+  const group = $(groupId);
+  let found = false;
+  group.querySelectorAll("button").forEach((b) => {
+    const on = b.dataset[attr] === value;
+    b.classList.toggle("active", on);
+    if (on) found = true;
+  });
+  if (found) state[attr === "fy" ? "fy" : "status"] = value;
+}
+
 document.querySelectorAll(".example").forEach((el) => {
   el.addEventListener("click", () => {
     $("#question").value = el.textContent.trim();
+    updateCharCount();
+    if (el.dataset.fy) setSegmented("#fy-group", "fy", el.dataset.fy);
+    if (el.dataset.status) setSegmented("#status-group", "status", el.dataset.status);
+    if (el.dataset.docType) $("#doc-type").value = el.dataset.docType;
     $("#question").focus();
   });
 });
 
+function updateCharCount() {
+  $("#char-count").textContent = `${$("#question").value.length} / 2000`;
+}
+$("#question").addEventListener("input", updateCharCount);
+updateCharCount();
+
 function escapeHtml(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function escapeAttr(s) {
+  return escapeHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function renderAnswer(raw, citations, streaming) {
@@ -44,7 +69,7 @@ function renderAnswer(raw, citations, streaming) {
   html = html.replace(/\[([^\]|]+)\|\s*([^\]|]+?)\s*\|\s*p\.?\s*(\d+)\s*\]/g, (m, src, sec, page) => {
     const key = `${src.trim()}|${sec.trim()}|p.${page}`;
     const ok = verified.has(key) || !citations;
-    return `<button type="button" class="cite${ok ? "" : " bad"}" data-src="${src.trim()}" data-sec="${sec.trim()}">${sec.trim()} · p.${page}</button>`;
+    return `<button type="button" class="cite${ok ? "" : " bad"}" data-src="${escapeAttr(src.trim())}" data-sec="${escapeAttr(sec.trim())}">${escapeHtml(sec.trim())} · p.${page}</button>`;
   });
   html = html.split(/\n{2,}/).map((p) => (p.trim().startsWith("<table") ? p : `<p>${p}</p>`)).join("");
   $("#answer-body").innerHTML = html + (streaming ? '<span class="caret"></span>' : "");
@@ -84,15 +109,15 @@ function renderChunks(chunks) {
   const maxRrf = Math.max(...chunks.map((c) => c.rrf_score), 0.0001);
   const maxRerank = Math.max(...chunks.map((c) => c.rerank_score), 0.0001);
   wrap.innerHTML = chunks.map((c, i) => `
-    <article class="chunk-card" data-source="${c.source_file}" data-section="${c.section_ref}">
+    <article class="chunk-card" data-source="${escapeAttr(c.source_file)}" data-section="${escapeAttr(c.section_ref)}">
       <div class="chunk-top">
-        <span class="chunk-section">${i + 1}. ${c.section_ref}</span>
+        <span class="chunk-section">${i + 1}. ${escapeHtml(c.section_ref)}</span>
         <span class="tags">
-          <span class="tag">FY ${c.effective_fy}</span>
-          <span class="tag ${c.status === "superseded" ? "superseded" : ""}">${c.status}</span>
-          <span class="tag">${c.chunk_type}</span>
+          <span class="tag">FY ${escapeHtml(c.effective_fy)}</span>
+          <span class="tag ${c.status === "superseded" ? "superseded" : ""}">${escapeHtml(c.status)}</span>
+          <span class="tag">${escapeHtml(c.chunk_type)}</span>
           <span class="tag">p.${c.page_number}</span>
-          <span class="tag">${c.source_file}</span>
+          <span class="tag">${escapeHtml(c.source_file)}</span>
         </span>
       </div>
       <p class="chunk-text">${escapeHtml(c.text)}</p>
@@ -120,6 +145,7 @@ function renderMeta(meta) {
   if (meta.hallucinated_citations) items.push(`<span class="warn">${meta.hallucinated_citations} hallucinated stripped</span>`);
   if (meta.abstained) items.push(`<span class="warn">abstained — evidence insufficient</span>`);
   el.innerHTML = items.map((i) => `<span>${i}</span>`).join("");
+  $("#cite-tip").classList.toggle("hidden", !(meta.citations && meta.citations.length));
   $("#stamp").classList.toggle("hidden", !meta.abstained);
   $("#provider-label").textContent = `${meta.provider} · ${meta.model || ""}`;
 }
@@ -216,3 +242,78 @@ async function loadHealth() {
   }
 }
 loadHealth();
+
+/* ---------- document upload ---------- */
+const fileInput = $("#upload-file");
+fileInput.addEventListener("change", () => {
+  const f = fileInput.files[0];
+  $("#upload-label").textContent = f ? f.name : "Choose a file…";
+});
+
+function uploadMsg(text, cls) {
+  const el = $("#upload-status-msg");
+  el.textContent = text;
+  el.className = "upload-status" + (cls ? " " + cls : "");
+}
+
+async function loadUploads() {
+  const wrap = $("#my-documents");
+  try {
+    const data = await (await fetch("/documents/uploads")).json();
+    const uploads = data.uploads || [];
+    if (!uploads.length) { wrap.innerHTML = ""; return; }
+    wrap.innerHTML = uploads.map((u) => `
+      <div class="my-doc">
+        <span>
+          <span class="name">${escapeHtml(u.original_filename || u.doc_id)}</span><br/>
+          <span class="sub">FY ${escapeHtml(u.effective_fy || "")} · ${escapeHtml(u.doc_type || "")} · ${escapeHtml((u.uploaded_at || "").slice(0, 10))}</span>
+        </span>
+        <button type="button" class="del" data-docid="${escapeAttr(u.doc_id)}">Delete</button>
+      </div>`).join("");
+  } catch {
+    wrap.innerHTML = "";
+  }
+}
+
+$("#my-documents").addEventListener("click", async (e) => {
+  const btn = e.target.closest(".del");
+  if (!btn) return;
+  btn.disabled = true;
+  try {
+    await fetch(`/documents/${encodeURIComponent(btn.dataset.docid)}`, { method: "DELETE" });
+    uploadMsg("Document deleted.", "ok");
+    await loadUploads();
+    loadHealth();
+  } catch {
+    uploadMsg("Delete failed — is the API running?", "err");
+    btn.disabled = false;
+  }
+});
+
+$("#upload-btn").addEventListener("click", async () => {
+  const f = fileInput.files[0];
+  if (!f) { uploadMsg("Choose a file first.", "err"); return; }
+  const btn = $("#upload-btn");
+  btn.disabled = true; btn.textContent = "Indexing…";
+  uploadMsg("", "");
+  const form = new FormData();
+  form.append("file", f);
+  form.append("effective_fy", $("#upload-fy").value.trim() || "2025-26");
+  form.append("doc_type", $("#upload-type").value);
+  form.append("status", $("#upload-status").value);
+  try {
+    const resp = await fetch("/documents/upload", { method: "POST", body: form });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || `Upload failed (${resp.status})`);
+    uploadMsg(`Indexed "${f.name}" — ${data.chunks} chunk${data.chunks === 1 ? "" : "s"} added. You can ask about it now.`, "ok");
+    fileInput.value = "";
+    $("#upload-label").textContent = "Choose a file…";
+    await loadUploads();
+    loadHealth();
+  } catch (err) {
+    uploadMsg(err.message || "Upload failed.", "err");
+  } finally {
+    btn.disabled = false; btn.textContent = "Upload & index";
+  }
+});
+loadUploads();
