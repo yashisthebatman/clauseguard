@@ -1,0 +1,54 @@
+# Official sources for the ClauseGuard corpus.
+# Every URL below was verified live (HTTP 200, application/pdf) at build time.
+# Fetch with:  python scripts/fetch_official.py   (idempotent, SHA-256 locked)
+# PDFs land in data/raw_official/ (git-ignored) with a .meta.json sidecar each;
+# provenance (url, sha256, fetched_at) is recorded in manifest_lock.json (committed).
+sources:
+  - id: finance-bill-2026
+    title: "Finance Bill, 2026 — as introduced in Parliament"
+    publisher: "Ministry of Finance, Budget Division (indiabudget.gov.in)"
+    url: "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf"
+    filename: "finance-bill-2026.pdf"
+    doc_type: finance_act
+    effective_fy: "2026-27"
+    status: active
+  - id: memorandum-finance-bill-2026
+    title: "Memorandum Explaining the Provisions in the Finance Bill, 2026"
+    publisher: "Ministry of Finance, Budget Division (indiabudget.gov.in)"
+    url: "https://www.indiabudget.gov.in/doc/memo.pdf"
+    filename: "memorandum-finance-bill-2026.pdf"
+    doc_type: finance_act
+    effective_fy: "2026-27"
+    status: active
+  - id: budget-speech-2026
+    title: "Budget Speech 2026 (Union Budget)"
+    publisher: "Ministry of Finance, Budget Division (indiabudget.gov.in)"
+    url: "https://www.indiabudget.gov.in/doc/Budget_Speech.pdf"
+    filename: "budget-speech-2026.pdf"
+    doc_type: finance_act
+    effective_fy: "2026-27"
+    status: active
+  - id: gst-council-56th-pib-release
+    title: "PIB Release — Recommendations of the 56th GST Council Meeting (GST rate rationalisation, Sep 2025)"
+    publisher: "GST Council Secretariat / Press Information Bureau (gstcouncil.gov.in)"
+    url: "https://www.gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf"
+    filename: "gst-council-56th-pib-release.pdf"
+    doc_type: notification
+    effective_fy: "2025-26"
+    status: active
+  - id: gst-rate-rationalisation-faq
+    title: "FAQs on GST Rate Rationalisation (two-slab structure from 22 Sep 2025)"
+    publisher: "GST Council Secretariat (gstcouncil.gov.in)"
+    url: "https://www.gstcouncil.gov.in/sites/default/files/2025-09/faq_0.pdf"
+    filename: "gst-rate-rationalisation-faq.pdf"
+    doc_type: notification
+    effective_fy: "2025-26"
+    status: active
+  - id: gst-council-57th-faq
+    title: "FAQs on Recommendations Made in the 57th GST Council Meeting"
+    publisher: "GST Council Secretariat (gstcouncil.gov.in)"
+    url: "https://www.gstcouncil.gov.in/sites/default/files/2026-10/faqs_on_recommendations_made_in_57th_gst_council_meeting.pdf"
+    filename: "gst-council-57th-faq.pdf"
+    doc_type: notification
+    effective_fy: "2026-27"
+    status: active

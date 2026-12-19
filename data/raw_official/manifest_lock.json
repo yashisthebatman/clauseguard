@@ -1,0 +1,50 @@
+{
+  "budget-speech-2026": {
+    "bytes": 678384,
+    "fetched_at": "2026-12-19T12:39:57.893310+00:00",
+    "filename": "budget-speech-2026.pdf",
+    "http_status": 200,
+    "sha256": "f874eeb4f4e6c1a3e50340c31ac76815d72a8777cc08c5ac4845701006fcc8fc",
+    "url": "https://www.indiabudget.gov.in/doc/Budget_Speech.pdf"
+  },
+  "finance-bill-2026": {
+    "bytes": 1782371,
+    "fetched_at": "2026-12-19T12:39:55.438369+00:00",
+    "filename": "finance-bill-2026.pdf",
+    "http_status": 200,
+    "sha256": "5c98701714c4c473bcd097e376124a4c075881836fe92a5fc4615613c09edabf",
+    "url": "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf"
+  },
+  "gst-council-56th-pib-release": {
+    "bytes": 426271,
+    "fetched_at": "2026-12-19T12:39:34.780039+00:00",
+    "filename": "gst-council-56th-pib-release.pdf",
+    "http_status": 200,
+    "sha256": "2b596a6fcc583922fb31b4a601e0e905d84fd1edf20e0fcf77dce6ab82585484",
+    "url": "https://www.gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf"
+  },
+  "gst-council-57th-faq": {
+    "bytes": 563840,
+    "fetched_at": "2026-12-19T12:39:36.159161+00:00",
+    "filename": "gst-council-57th-faq.pdf",
+    "http_status": 200,
+    "sha256": "86b1f2f492760d9f1cd21cf046e5d010af498a8f22abbb2f47abbf9787f4ea4e",
+    "url": "https://www.gstcouncil.gov.in/sites/default/files/2026-10/faqs_on_recommendations_made_in_57th_gst_council_meeting.pdf"
+  },
+  "gst-rate-rationalisation-faq": {
+    "bytes": 244681,
+    "fetched_at": "2026-12-19T12:39:35.427111+00:00",
+    "filename": "gst-rate-rationalisation-faq.pdf",
+    "http_status": 200,
+    "sha256": "99cd227a6de7606c9680ef87830abc936d5d7dd78c5c51b9cef72a2a75fa0bb8",
+    "url": "https://www.gstcouncil.gov.in/sites/default/files/2025-09/faq_0.pdf"
+  },
+  "memorandum-finance-bill-2026": {
+    "bytes": 3124134,
+    "fetched_at": "2026-12-19T12:39:57.306517+00:00",
+    "filename": "memorandum-finance-bill-2026.pdf",
+    "http_status": 200,
+    "sha256": "78f81425565e23b16424b113d6a91e13292d912a8d55b75c5387f195159f3416",
+    "url": "https://www.indiabudget.gov.in/doc/memo.pdf"
+  }
+}
