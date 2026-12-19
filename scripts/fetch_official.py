@@ -17,7 +17,7 @@ import hashlib
 import json
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -55,7 +55,7 @@ def _download_httpx(url: str, dest: Path) -> tuple[int, int]:
                 f.write(chunk)
                 written += len(chunk)
         if expected and written != expected:
-            raise IOError(f"size mismatch: got {written}, expected {expected}")
+            raise OSError(f"size mismatch: got {written}, expected {expected}")
         return r.status_code, written
 
 
@@ -72,7 +72,7 @@ def _download_curl(url: str, dest: Path) -> tuple[int, int]:
     proc = subprocess.run(
         [curl, "-sL", "--fail", "--max-time", "300", "-A", BROWSER_UA,
          "-e", origin + "/", "-o", str(dest), url],
-        capture_output=True, text=True, timeout=360)
+        capture_output=True, text=True, timeout=360, check=False)
     if proc.returncode != 0:
         raise RuntimeError(f"curl failed ({proc.returncode}): {proc.stderr.strip()[:300]}")
     return 200, dest.stat().st_size
@@ -86,7 +86,7 @@ def download(url: str, dest: Path, retries: int = 3) -> tuple[int, int]:
         for attempt in range(retries):
             try:
                 return transport(url, dest)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 last_exc = exc
                 dest.unlink(missing_ok=True)
                 time.sleep(backoff)
@@ -111,7 +111,7 @@ def main() -> int:
                     r = client.head(s["url"])
                     print(f"{r.status_code}  {r.headers.get('content-type','?')}  "
                           f"{r.headers.get('content-length','?')}B  {s['id']}")
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     print(f"ERR {exc}  {s['id']}")
         return 0
 
@@ -132,7 +132,7 @@ def main() -> int:
             status, nbytes = download(s["url"], dest)
             magic = dest.read_bytes()[:4]
             if magic != b"%PDF":
-                raise IOError(f"not a PDF (magic={magic!r})")
+                raise OSError(f"not a PDF (magic={magic!r})")
             digest = sha256_file(dest)
             sidecar = {
                 "doc_id": s["id"], "doc_title": s["title"], "publisher": s["publisher"],
@@ -144,10 +144,10 @@ def main() -> int:
             lock[s["id"]] = {
                 "url": s["url"], "filename": s["filename"], "sha256": digest,
                 "bytes": nbytes, "http_status": status,
-                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "fetched_at": datetime.now(UTC).isoformat(),
             }
             print(f"  ok  {nbytes} bytes  sha256={digest[:16]}…")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             failures.append((s["id"], str(exc)))
             print(f"  FAILED: {exc}")
 

@@ -31,7 +31,7 @@ def health(request: Request):
     svc = _service(request)
     try:
         n_docs = len({c.doc_id for c in svc.store.all_chunks()})
-    except Exception:
+    except Exception:  # noqa: BLE001
         n_docs = 0
     return HealthResponse(status="ok", documents_indexed=n_docs,
                           provider=svc.synthesizer.provider.name)
@@ -73,7 +73,7 @@ def documents(request: Request):
 @router.post("/documents/upload")
 async def upload_document(
     request: Request,
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
     effective_fy: str = Form("2025-26"),
     doc_type: str = Form("manual"),
     status: str = Form("active"),
@@ -121,7 +121,7 @@ async def query_stream(request: Request, body: QueryRequest):
             try:
                 for kind, result in svc.query_stream(body.query, body.filters()):
                     asyncio.run_coroutine_threadsafe(queue.put((kind, result)), loop)
-            except Exception as exc:  # pragma: no cover
+            except Exception as exc:  # pragma: no cover  # noqa: BLE001
                 asyncio.run_coroutine_threadsafe(queue.put(("error", exc)), loop)
 
         loop = asyncio.get_running_loop()

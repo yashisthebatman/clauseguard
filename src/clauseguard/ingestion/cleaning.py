@@ -105,7 +105,7 @@ def clean_markdown(markdown: str) -> tuple[str, CleaningReport]:
         for ln in lines:
             stripped = ln.strip()
             if stripped and not ln.startswith(("|", "#")):
-                if re.fullmatch(r"(\d+|page\s+\d+(\s+of\s+\d+)?)", stripped, re.I):
+                if re.fullmatch(r"(\d+|page\s+\d+(\s+of\s+\d+)?)", stripped, re.IGNORECASE):
                     report.page_number_lines_removed += 1
                     continue
                 if _norm_for_repeat(ln) in repeated:

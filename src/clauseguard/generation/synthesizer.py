@@ -8,8 +8,9 @@ the system provably cannot hallucinate facts beyond its sources.
 
 import re
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Iterator, Protocol
+from typing import Protocol
 
 import httpx
 
@@ -158,7 +159,7 @@ class HttpProviderBase:
                     resp = client.post(url, json=payload, headers=headers)
                     resp.raise_for_status()
                     return resp.json()
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 last_exc = exc
                 log.warning("LLM call failed (attempt %s): %s", attempt + 1, exc)
                 time.sleep(backoff)

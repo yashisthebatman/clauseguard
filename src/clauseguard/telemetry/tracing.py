@@ -71,7 +71,7 @@ class MetricsRegistry:
         if not values:
             return 0.0
         vals = sorted(values)
-        idx = min(len(vals) - 1, int(round((p / 100) * (len(vals) - 1))))
+        idx = min(len(vals) - 1, round((p / 100) * (len(vals) - 1)))
         return round(vals[idx], 2)
 
     def snapshot(self) -> dict:

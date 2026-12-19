@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
         try:
             results = service.ingest_dir()
             log.info("auto-ingest complete: %s", results)
-        except Exception as exc:  # pragma: no cover
+        except Exception as exc:  # pragma: no cover  # noqa: BLE001
             log.warning("auto-ingest failed: %s", exc)
     else:
         service.retriever._bm25_dirty = True

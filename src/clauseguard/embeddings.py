@@ -104,12 +104,12 @@ def build_embedder(kind: str, model: str, dim: int) -> Embedder:
     if kind == "sentence-transformers":
         try:
             return SentenceTransformerEmbedder(model)
-        except Exception:  # pragma: no cover - missing optional dep
+        except Exception:  # pragma: no cover - missing optional dep  # noqa: BLE001
             return HashingEmbedder(dim)
     if kind == "fastembed":
         try:
             return FastEmbedEmbedder(model)
-        except Exception:  # pragma: no cover - missing dep/model download failed
+        except Exception:  # pragma: no cover - missing dep/model download failed  # noqa: BLE001
             return HashingEmbedder(dim)
     return HashingEmbedder(dim)
 

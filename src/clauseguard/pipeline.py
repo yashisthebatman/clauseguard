@@ -7,6 +7,7 @@ import json
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import UTC
 
 from clauseguard.config import Settings, get_settings
 from clauseguard.embeddings import build_embedder
@@ -72,7 +73,7 @@ class ClauseGuardService:
         self.cache = cache or build_cache(s)
 
     # -- user uploads ---------------------------------------------------------
-    ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".md", ".markdown", ".txt"}
+    ALLOWED_UPLOAD_EXTENSIONS = frozenset({".pdf", ".md", ".markdown", ".txt"})
 
     def upload_document(self, data: bytes, filename: str, *, effective_fy: str = "2025-26",
                         doc_type: str = "manual", status: str = "active",
@@ -86,7 +87,7 @@ class ClauseGuardService:
         import hashlib
         import json as _json
         import re
-        from datetime import datetime, timezone
+        from datetime import datetime
         from pathlib import Path
 
         from clauseguard.ingestion.indexer import Indexer
@@ -119,7 +120,7 @@ class ClauseGuardService:
             "doc_type": doc_type or "manual",
             "status": status or "active",
             "original_filename": filename,
-            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+            "uploaded_at": datetime.now(UTC).isoformat(),
         }
         (upload_dir / (stored_name + ".meta.json")).write_text(
             _json.dumps(sidecar, indent=2), encoding="utf-8")
@@ -151,7 +152,7 @@ class ClauseGuardService:
             for sidecar in upload_dir.glob("*.meta.json"):
                 try:
                     meta = _json.loads(sidecar.read_text(encoding="utf-8"))
-                except Exception:
+                except Exception:  # noqa: BLE001, S112
                     continue
                 if meta.get("doc_id") == doc_id:
                     stored = upload_dir / sidecar.name[: -len(".meta.json")]
@@ -173,7 +174,7 @@ class ClauseGuardService:
                     del manifest[key]
                 if changed_keys:
                     manifest_path.write_text(_json.dumps(manifest, indent=2))
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
                 pass
         self.retriever._bm25_dirty = True
         return {"doc_id": doc_id, "files_removed": removed_files}
@@ -187,7 +188,7 @@ class ClauseGuardService:
             for sidecar in sorted(upload_dir.glob("*.meta.json")):
                 try:
                     out.append(_json.loads(sidecar.read_text(encoding="utf-8")))
-                except Exception:
+                except Exception:  # noqa: BLE001, S112
                     continue
         return out
 
@@ -216,7 +217,7 @@ class ClauseGuardService:
     def has_documents(self) -> bool:
         try:
             return len(self.store.all_chunks()) > 0
-        except Exception:
+        except Exception:  # noqa: BLE001
             return False
 
     # -- query --------------------------------------------------------------

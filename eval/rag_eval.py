@@ -18,28 +18,28 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from clauseguard.config import get_settings  # noqa: E402
-from clauseguard.embeddings import build_embedder  # noqa: E402
-from clauseguard.generation.synthesizer import Synthesizer, StubProvider  # noqa: E402
-from clauseguard.ingestion.chunker import chunk_document, fixed_size_chunks  # noqa: E402
-from clauseguard.ingestion.parser import parse_file  # noqa: E402
-from clauseguard.ingestion.store import MemoryChunkStore  # noqa: E402
-from clauseguard.pipeline import ClauseGuardService  # noqa: E402
-from clauseguard.retrieval.cache import MemoryCache  # noqa: E402
-from clauseguard.retrieval.hybrid import HybridRetriever  # noqa: E402
-from clauseguard.retrieval.reranker import build_reranker  # noqa: E402
-from eval.dataset_builder import load_dataset  # noqa: E402
-from eval.ir_metrics import mean_metrics  # noqa: E402
+from clauseguard.config import get_settings
+from clauseguard.embeddings import build_embedder
+from clauseguard.generation.synthesizer import StubProvider, Synthesizer
+from clauseguard.ingestion.chunker import chunk_document, fixed_size_chunks
+from clauseguard.ingestion.parser import parse_file
+from clauseguard.ingestion.store import MemoryChunkStore
+from clauseguard.pipeline import ClauseGuardService
+from clauseguard.retrieval.cache import MemoryCache
+from clauseguard.retrieval.hybrid import HybridRetriever
+from clauseguard.retrieval.reranker import build_reranker
+from eval.dataset_builder import load_dataset
+from eval.ir_metrics import mean_metrics
 
 CONFIGS = {
-    "A_baseline_fixed_dense": dict(chunker="fixed", hybrid=False, rerank=False,
-                                   temporal=False, expand=False),
-    "B_structural_dense": dict(chunker="structural", hybrid=False, rerank=False,
-                               temporal=False, expand=True),
-    "C_structural_hybrid": dict(chunker="structural", hybrid=True, rerank=False,
-                                temporal=False, expand=True),
-    "D_full_pipeline": dict(chunker="structural", hybrid=True, rerank=True,
-                            temporal=True, expand=True),
+    "A_baseline_fixed_dense": {"chunker": "fixed", "hybrid": False, "rerank": False,
+                                   "temporal": False, "expand": False},
+    "B_structural_dense": {"chunker": "structural", "hybrid": False, "rerank": False,
+                               "temporal": False, "expand": True},
+    "C_structural_hybrid": {"chunker": "structural", "hybrid": True, "rerank": False,
+                                "temporal": False, "expand": True},
+    "D_full_pipeline": {"chunker": "structural", "hybrid": True, "rerank": True,
+                            "temporal": True, "expand": True},
 }
 
 

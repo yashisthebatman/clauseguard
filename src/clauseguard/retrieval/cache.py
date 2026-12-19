@@ -60,6 +60,6 @@ def build_cache(settings) -> MemoryCache | RedisCache:
     if settings.redis_url:
         try:
             return RedisCache(settings.redis_url, settings.cache_ttl_seconds)
-        except Exception:
+        except Exception:  # noqa: BLE001, S110
             pass
     return MemoryCache(settings.cache_ttl_seconds)

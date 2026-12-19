@@ -133,7 +133,7 @@ def load_sidecar(path: Path) -> dict:
     if sidecar.exists():
         try:
             return json.loads(sidecar.read_text(encoding="utf-8"))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             log.warning("bad sidecar %s: %s", sidecar, exc)
     return {}
 
@@ -167,7 +167,7 @@ def parse_file(path: Path | str) -> ParsedDocument:
             markdown: str | None = None
             try:
                 markdown = _parse_pdf_docling(path)
-            except Exception as exc:  # Docling absent/broken -> fallback
+            except Exception as exc:  # Docling absent/broken -> fallback  # noqa: BLE001
                 log.warning("Docling unavailable (%s); falling back to PyMuPDF", exc)
                 markdown = _parse_pdf_pymupdf(path)
             doc = parse_markdown_text(markdown, path.name, sidecar)

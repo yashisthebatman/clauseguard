@@ -16,7 +16,7 @@ from clauseguard.telemetry.tracing import get_tracer
 
 tracer = get_tracer("clauseguard.retrieval")
 
-_SECTION_TOKEN = re.compile(r"(?:section|rule|notification|clause|article)\s*([0-9a-z()]+(?:\([0-9a-z]+\))?)", re.I)
+_SECTION_TOKEN = re.compile(r"(?:section|rule|notification|clause|article)\s*([0-9a-z()]+(?:\([0-9a-z]+\))?)", re.IGNORECASE)
 
 
 @dataclass

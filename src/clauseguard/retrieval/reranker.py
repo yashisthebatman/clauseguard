@@ -12,7 +12,7 @@ from typing import Protocol
 from clauseguard.embeddings import content_tokens, tokenize
 from clauseguard.retrieval.hybrid import RetrievedChunk
 
-_SECTION = re.compile(r"(?:section|rule|notification|clause|article)\s*([0-9a-z()]+(?:\([0-9a-z]+\))?)", re.I)
+_SECTION = re.compile(r"(?:section|rule|notification|clause|article)\s*([0-9a-z()]+(?:\([0-9a-z]+\))?)", re.IGNORECASE)
 
 
 class Reranker(Protocol):
@@ -117,11 +117,11 @@ def build_reranker(kind: str, model: str) -> Reranker:
     if kind == "cross-encoder":
         try:
             return CrossEncoderReranker(model)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return LexicalReranker()
     if kind == "fastembed":
         try:
             return FastEmbedReranker(model)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return LexicalReranker()
     return LexicalReranker()

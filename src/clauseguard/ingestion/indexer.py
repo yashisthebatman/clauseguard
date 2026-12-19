@@ -30,7 +30,7 @@ class Indexer:
         if self.manifest_path.exists():
             try:
                 self.manifest = json.loads(self.manifest_path.read_text())
-            except Exception:
+            except Exception:  # noqa: BLE001
                 self.manifest = {}
 
     @staticmethod

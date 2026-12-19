@@ -1,7 +1,7 @@
 from clauseguard.generation.synthesizer import StubProvider, is_abstention
 from clauseguard.generation.verifier import verify_citations
-from clauseguard.retrieval.hybrid import RetrievedChunk
 from clauseguard.ingestion.chunker import Chunk
+from clauseguard.retrieval.hybrid import RetrievedChunk
 
 
 def _rc(text="The standard deduction is 75000 rupees for salary income.", section="Standard Deduction"):
