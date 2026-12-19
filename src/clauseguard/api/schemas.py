@@ -23,6 +23,7 @@ class CitationOut(BaseModel):
 
 class ChunkOut(BaseModel):
     chunk_id: str
+    doc_id: str = ""
     text: str
     source_file: str
     section_ref: str

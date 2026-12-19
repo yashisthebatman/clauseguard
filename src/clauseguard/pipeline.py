@@ -71,6 +71,126 @@ class ClauseGuardService:
         self.synthesizer = synthesizer or Synthesizer(build_provider(s))
         self.cache = cache or build_cache(s)
 
+    # -- user uploads ---------------------------------------------------------
+    ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".md", ".markdown", ".txt"}
+
+    def upload_document(self, data: bytes, filename: str, *, effective_fy: str = "2025-26",
+                        doc_type: str = "manual", status: str = "active",
+                        title: str = "") -> dict:
+        """Validate, persist, parse and index a user-uploaded document.
+
+        Files are stored under data/uploads/ with a .meta.json sidecar, so
+        they survive restarts (re-indexed by ingest_dir) and can be deleted
+        cleanly. Raises ValueError with a user-facing reason on any problem.
+        """
+        import hashlib
+        import json as _json
+        import re
+        from datetime import datetime, timezone
+        from pathlib import Path
+
+        from clauseguard.ingestion.indexer import Indexer
+
+        safe_name = Path(filename).name.strip()
+        ext = Path(safe_name).suffix.lower()
+        if not safe_name or ext not in self.ALLOWED_UPLOAD_EXTENSIONS:
+            raise ValueError(f"Unsupported file type '{ext or filename}'. "
+                             "Upload a PDF, Markdown or text file.")
+        rename = re.sub(r"[^A-Za-z0-9._-]+", "-", safe_name).strip("-") or "document"
+        if len(data) == 0:
+            raise ValueError("File is empty.")
+        if ext == ".pdf" and not data.startswith(b"%PDF"):
+            raise ValueError("This file does not look like a valid PDF (missing %PDF header).")
+        if len(data) > self.settings.max_upload_mb * 1024 * 1024:
+            raise ValueError(f"File exceeds the {self.settings.max_upload_mb} MB upload limit.")
+        digest = hashlib.sha256(data).hexdigest()[:12]
+        doc_id = f"upload-{digest}"
+        stored_name = f"{digest}-{rename}"
+        upload_dir = self.settings.upload_dir
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        dest = upload_dir / stored_name
+        dest.write_bytes(data)
+        sidecar = {
+            "doc_id": doc_id,
+            "doc_title": title or Path(rename).stem,
+            "publisher": "User upload",
+            "source_url": "",
+            "effective_fy": effective_fy or "2025-26",
+            "doc_type": doc_type or "manual",
+            "status": status or "active",
+            "original_filename": filename,
+            "uploaded_at": datetime.now(timezone.utc).isoformat(),
+        }
+        (upload_dir / (stored_name + ".meta.json")).write_text(
+            _json.dumps(sidecar, indent=2), encoding="utf-8")
+        try:
+            indexer = Indexer(self.settings, store=self.store, embedder=self.embedder)
+            result = indexer.ingest_file(dest, force=True)
+        except Exception as exc:
+            # Windows parsers (PyMuPDF) may still hold the file handle when
+            # they throw; lock-tolerant cleanup must never mask the real error
+            for stale in (dest, upload_dir / (stored_name + ".meta.json")):
+                try:
+                    stale.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            raise ValueError(f"Could not parse this document: {exc}") from exc
+        self.retriever._bm25_dirty = True
+        return {"doc_id": doc_id, "filename": stored_name, "original_filename": filename,
+                "chunks": result["chunks"], "effective_fy": sidecar["effective_fy"],
+                "doc_type": sidecar["doc_type"], "status": sidecar["status"]}
+
+    def delete_document(self, doc_id: str) -> dict:
+        """Remove a document's vectors and files. Works for uploads and
+        indexed corpus docs alike (vectors only)."""
+        import json as _json
+
+        removed_files = 0
+        upload_dir = self.settings.upload_dir
+        if upload_dir.exists():
+            for sidecar in upload_dir.glob("*.meta.json"):
+                try:
+                    meta = _json.loads(sidecar.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                if meta.get("doc_id") == doc_id:
+                    stored = upload_dir / sidecar.name[: -len(".meta.json")]
+                    for f in (stored, sidecar):
+                        try:
+                            f.unlink(missing_ok=True)
+                        except OSError:
+                            pass
+                    removed_files += 1
+        if hasattr(self.store, "delete_by_doc"):
+            self.store.delete_by_doc(doc_id)
+        manifest_path = self.settings.data_dir / "index_manifest.json"
+        if manifest_path.exists():
+            try:
+                manifest = _json.loads(manifest_path.read_text())
+                prefix = doc_id.replace("upload-", "")
+                changed_keys = [k for k in manifest if prefix and k.startswith(prefix)]
+                for key in changed_keys:
+                    del manifest[key]
+                if changed_keys:
+                    manifest_path.write_text(_json.dumps(manifest, indent=2))
+            except Exception:
+                pass
+        self.retriever._bm25_dirty = True
+        return {"doc_id": doc_id, "files_removed": removed_files}
+
+    def list_uploads(self) -> list[dict]:
+        import json as _json
+
+        out = []
+        upload_dir = self.settings.upload_dir
+        if upload_dir.exists():
+            for sidecar in sorted(upload_dir.glob("*.meta.json")):
+                try:
+                    out.append(_json.loads(sidecar.read_text(encoding="utf-8")))
+                except Exception:
+                    continue
+        return out
+
     # -- ingestion ---------------------------------------------------------
     def ingest_dir(self, data_dir=None, force: bool = False) -> list[dict]:
         from clauseguard.ingestion.indexer import Indexer
@@ -85,6 +205,8 @@ class ClauseGuardService:
             dirs = [self.settings.raw_dir]
             if self.settings.raw_official_dir.exists():
                 dirs.append(self.settings.raw_official_dir)
+            if self.settings.upload_dir.exists():
+                dirs.append(self.settings.upload_dir)
         results = []
         for d in dirs:
             results.extend(indexer.ingest_dir(d, force=effective_force))
@@ -124,6 +246,10 @@ class ClauseGuardService:
         bm25 = self.retriever.bm25
         passes = score >= self.settings.min_rerank_score
         display = score
+        # IDF-coverage gate applies for every reranker: it is the only
+        # signal that catches topical traps whose distinctive tokens are
+        # absent from the whole corpus (e.g. "petrol" in a GST-rates
+        # passage), which both lexical and cross-encoder scores miss.
         if bm25 is not None and self.settings.min_coverage > 0:
             # coverage over the union of reranked passages (what the LLM
             # actually sees) — cross-year/multi-hop questions legitimately
@@ -141,7 +267,7 @@ class ClauseGuardService:
         for rc in ranked:
             c = rc.chunk
             out.append({
-                "chunk_id": c.chunk_id, "text": c.text[:1200],
+                "chunk_id": c.chunk_id, "doc_id": c.doc_id, "text": c.text[:1200],
                 "source_file": c.source_file, "section_ref": c.section_ref,
                 "page_number": c.page_number, "effective_fy": c.effective_fy,
                 "doc_type": c.doc_type, "status": c.status, "chunk_type": c.chunk_type,

@@ -54,34 +54,46 @@ def _sentences(text: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+def _stem(token: str) -> str:
+    return token[:-1] if len(token) > 3 and token.endswith("s") else token
+
+
 def _relevant_lines(query: str, text: str) -> list[str]:
     """Pick the lines/sentences of a chunk that actually bear on the query.
 
-    Requires >=2 discriminating (non-stopword) token overlaps per line so
-    incidental single-word matches cannot fabricate an answer.
+    Prose requires >=2 discriminating (non-stopword) token overlaps per
+    sentence so incidental single-word matches cannot fabricate an answer.
+    Tables are different: retrieval has already vetted the passage, and
+    slab/rate rows contain numbers rather than query words ("slabs" does
+    not appear inside the rows) — so a table block passes through with its
+    header and best/first rows intact instead of being scored away.
     """
     from clauseguard.embeddings import content_tokens
 
     qtoks = content_tokens(query) or set(tokenize(query))
+    qstems = {_stem(t) for t in qtoks}
     min_overlap = 2 if len(qtoks) > 2 else 1
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    scored: list[tuple[int, str]] = []
-    for line in lines:
-        if line.startswith("|---"):
+
+    def overlap(line: str) -> int:
+        return len(qstems & {_stem(t) for t in content_tokens(line)})
+
+    out: list[str] = []
+    for block in re.split(r"\n{2,}", text):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if not lines:
             continue
-        overlap = len(qtoks & content_tokens(line))
-        if overlap >= min_overlap:
-            scored.append((overlap, line))
-    if not scored:
-        return []
-    # tables: keep header + best rows; prose: keep best sentences
-    if lines and lines[0].startswith("|"):
-        header = lines[0]
-        sep = lines[1] if len(lines) > 1 and lines[1].startswith("|---") else None
-        rows = sorted(scored, key=lambda x: -x[0])
-        body = [r for _, r in rows if r != header][:4]
-        return [header] + ([sep] if sep else []) + body
-    return [s for _, s in sorted(scored, key=lambda x: -x[0])[:2]]
+        if lines[0].startswith("|"):
+            header = lines[0]
+            sep = lines[1] if len(lines) > 1 and lines[1].startswith("|---") else None
+            rows = [ln for ln in lines[1:] if not ln.startswith("|---")]
+            ranked = sorted(rows, key=lambda r: -overlap(r))
+            chosen = [r for r in ranked if overlap(r) >= 1][:8] or rows[:8]
+            out += [header] + ([sep] if sep else []) + chosen
+            continue
+        scored = [(overlap(line), line) for line in lines]
+        scored = [(o, s) for o, s in scored if o >= min_overlap]
+        out += [s for _, s in sorted(scored, key=lambda x: -x[0])[:2]]
+    return out
 
 
 class StubProvider:
@@ -104,10 +116,15 @@ class StubProvider:
             if not chosen:
                 continue
             cite = f"[{source} | {section} | p.{page}]"
-            if chosen[0].startswith("|"):
-                blocks.append("\n".join(chosen) + f"\n{cite}")
-            else:
-                blocks.append(" ".join(chosen) + f" {cite}")
+            prose = [ln for ln in chosen if not ln.startswith("|")]
+            table = [ln for ln in chosen if ln.startswith("|")]
+            parts: list[str] = []
+            if prose:
+                parts.append(" ".join(prose))
+            if table:
+                parts.append("\n".join(table))
+            parts.append(cite)
+            blocks.append("\n\n".join(parts) if table else " ".join(parts))
         if not blocks:
             answer = (f"{ABSTAIN_PREFIX} no retrieved passage addresses this question. "
                       "Missing: a source passage covering the asked provision, rate or threshold "

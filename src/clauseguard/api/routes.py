@@ -3,7 +3,7 @@
 import asyncio
 import json
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 
 from clauseguard.api.schemas import HealthResponse, IngestRequest, QueryRequest, QueryResponse
@@ -55,12 +55,52 @@ async def ingest(request: Request, body: IngestRequest | None = None):
 @router.get("/documents")
 def documents(request: Request):
     svc = _service(request)
+    uploads = {u.get("doc_id"): u for u in svc.list_uploads()}
     seen: dict[str, dict] = {}
     for c in svc.store.all_chunks():
-        seen.setdefault(c.doc_id, {
+        entry = seen.setdefault(c.doc_id, {
             "doc_id": c.doc_id, "source_file": c.source_file,
-            "effective_fy": c.effective_fy, "doc_type": c.doc_type, "status": c.status})
+            "effective_fy": c.effective_fy, "doc_type": c.doc_type, "status": c.status,
+            "origin": "upload" if c.doc_id in uploads else "corpus"})
+        if c.doc_id in uploads:
+            meta = uploads[c.doc_id]
+            entry["original_filename"] = meta.get("original_filename", "")
+            entry["uploaded_at"] = meta.get("uploaded_at", "")
+        entry["chunks"] = entry.get("chunks", 0) + 1
     return {"documents": sorted(seen.values(), key=lambda d: d["source_file"])}
+
+
+@router.post("/documents/upload")
+async def upload_document(
+    request: Request,
+    file: UploadFile = File(...),
+    effective_fy: str = Form("2025-26"),
+    doc_type: str = Form("manual"),
+    status: str = Form("active"),
+    title: str = Form(""),
+):
+    svc = _service(request)
+    data = await file.read()
+    try:
+        result = await asyncio.to_thread(
+            svc.upload_document, data, file.filename or "document",
+            effective_fy=effective_fy, doc_type=doc_type, status=status, title=title)
+    except ValueError as exc:
+        msg = str(exc)
+        code = 413 if "exceeds" in msg else 415 if "Unsupported" in msg else 400
+        raise HTTPException(status_code=code, detail=msg) from exc
+    return {"status": "indexed", **result}
+
+
+@router.get("/documents/uploads")
+def list_uploads(request: Request):
+    return {"uploads": _service(request).list_uploads()}
+
+
+@router.delete("/documents/{doc_id}")
+async def delete_document(request: Request, doc_id: str):
+    svc = _service(request)
+    return await asyncio.to_thread(svc.delete_document, doc_id)
 
 
 @router.post("/query", response_model=QueryResponse)

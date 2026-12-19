@@ -52,6 +52,13 @@ class Settings(BaseSettings):
         """Downloaded official PDFs (scripts/fetch_official.py)."""
         return self.data_dir / "raw_official"
 
+    @property
+    def upload_dir(self) -> Path:
+        """User-uploaded documents (persisted on disk, re-indexed on boot)."""
+        return self.data_dir / "uploads"
+
+    max_upload_mb: int = 25
+
 
 @lru_cache
 def get_settings() -> Settings:
