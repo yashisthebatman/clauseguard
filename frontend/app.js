@@ -81,6 +81,8 @@ function renderChunks(chunks) {
   if (!chunks.length) { wrap.innerHTML = ""; return; }
   const maxBm25 = Math.max(...chunks.map((c) => c.bm25_score), 0.0001);
   const maxDense = Math.max(...chunks.map((c) => c.dense_score), 0.0001);
+  const maxRrf = Math.max(...chunks.map((c) => c.rrf_score), 0.0001);
+  const maxRerank = Math.max(...chunks.map((c) => c.rerank_score), 0.0001);
   wrap.innerHTML = chunks.map((c, i) => `
     <article class="chunk-card" data-source="${c.source_file}" data-section="${c.section_ref}">
       <div class="chunk-top">
@@ -95,10 +97,10 @@ function renderChunks(chunks) {
       </div>
       <p class="chunk-text">${escapeHtml(c.text)}</p>
       <div class="scores">
-        ${bar("rerank", c.rerank_score, Math.max(...chunks.map((x) => x.rerank_score), 0.0001), "rerank")}
+        ${bar("rerank", c.rerank_score, maxRerank, "rerank")}
         ${bar("BM25", c.bm25_score, maxBm25, "bm25")}
         ${bar("dense", c.dense_score, maxDense, "")}
-        ${bar("RRF", c.rrf_score, Math.max(...chunks.map((x) => x.rerank_score) * 0.1 + c.rrf_score, 0.0001), "")}
+        ${bar("RRF", c.rrf_score, maxRrf, "")}
       </div>
     </article>`).join("");
 }

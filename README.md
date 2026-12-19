@@ -7,6 +7,24 @@ A production-grade RAG system for Indian Income Tax & GST documents (Finance Act
 3. **Temporal versioning** — hard payload filters on `effective_fy`, `doc_type`, `status` (`active`/`superseded`); an FY 2025–26 query can never silently cite FY 2023–24 rules.
 4. **Grounded citations & forced abstention** — a post-generation verifier checks every `[source | section | p.X]` citation against retrieved chunks and strips hallucinated ones; a dual confidence gate (rerank score + IDF-weighted token coverage) refuses to guess when evidence is absent.
 
+## Screenshots
+
+The query console with financial-year and law-status filters (2026–27 official documents are in the index alongside the curated corpus):
+
+![ClauseGuard console — ask with citations, FY and status filters](docs/screenshots/01-console.png)
+
+A grounded answer on the statute sheet: every claim carries a verified citation chip, and the meta strip reports confidence, latency, tokens, and citation validity (2/2 verified here):
+
+![Cited answer with verified citations and telemetry strip](docs/screenshots/02-answered.png)
+
+The retrieval inspector: per-chunk rerank / BM25 / dense / RRF scores with FY, status, type, and page tags — clicking a citation in the answer highlights its source passage here:
+
+![Retrieval inspector with per-leg scores and metadata tags](docs/screenshots/03-inspector.png)
+
+Forced abstention: no passage in the corpus covers Section 115BBH crypto taxation, so ClauseGuard refuses — stamped, with the (insufficient) retrieved passages still inspectable below:
+
+![Forced abstention with NO ANSWER IN SOURCES stamp](docs/screenshots/04-abstention.png)
+
 ## Measured results (real runs, not aspirational)
 
 Four-config ablation over the 20-question golden dataset (`make eval-ablations`), offline stub provider + hashing embedder, 4-document sample corpus:
@@ -128,6 +146,7 @@ src/clauseguard/   config · embeddings · pipeline (cache→retrieve→rerank�
 scripts/           fetch_official.py (SHA-256-locked .gov.in downloads)
 eval/              ir_metrics · rag_eval · ablations · gate · thresholds.json
 frontend/          single-page UI (answer sheet + retrieval inspector)
+docs/screenshots/  README screenshots captured from the live app
 data/              sources.yaml (official manifest) · raw/ (curated extracts) · raw_official/ (fetched PDFs, git-ignored; manifest_lock.json committed) · eval/golden_dataset.jsonl
 tests/             unit + integration (30 tests; unit suite needs no network/LLM)
 ```
