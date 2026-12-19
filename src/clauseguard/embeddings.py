@@ -84,11 +84,32 @@ class SentenceTransformerEmbedder:
         return [list(map(float, v)) for v in vecs]
 
 
+class FastEmbedEmbedder:
+    """ONNX embeddings via fastembed (no torch; models download once from HF)."""
+
+    def __init__(self, model: str = "BAAI/bge-small-en-v1.5"):
+        from fastembed import TextEmbedding  # lazy
+
+        self._model = TextEmbedding(model_name=model)
+        probe = list(self._model.embed(["dimension probe"]))
+        self.dim = len(probe[0]) if probe else 384
+
+    def embed(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        return [list(map(float, v)) for v in self._model.embed(texts)]
+
+
 def build_embedder(kind: str, model: str, dim: int) -> Embedder:
     if kind == "sentence-transformers":
         try:
             return SentenceTransformerEmbedder(model)
         except Exception:  # pragma: no cover - missing optional dep
+            return HashingEmbedder(dim)
+    if kind == "fastembed":
+        try:
+            return FastEmbedEmbedder(model)
+        except Exception:  # pragma: no cover - missing dep/model download failed
             return HashingEmbedder(dim)
     return HashingEmbedder(dim)
 

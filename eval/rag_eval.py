@@ -27,7 +27,7 @@ from clauseguard.ingestion.store import MemoryChunkStore  # noqa: E402
 from clauseguard.pipeline import ClauseGuardService  # noqa: E402
 from clauseguard.retrieval.cache import MemoryCache  # noqa: E402
 from clauseguard.retrieval.hybrid import HybridRetriever  # noqa: E402
-from clauseguard.retrieval.reranker import LexicalReranker  # noqa: E402
+from clauseguard.retrieval.reranker import build_reranker  # noqa: E402
 from eval.dataset_builder import load_dataset  # noqa: E402
 from eval.ir_metrics import mean_metrics  # noqa: E402
 
@@ -48,7 +48,10 @@ def build_service(config: dict):
 
     settings = copy.deepcopy(get_settings())
     settings.qdrant_mode = "memory"
-    embedder = build_embedder("hashing", settings.embedding_model, settings.embedding_dim)
+    # embedder kind/model come from env (CLAUSEGUARD_EMBEDDER etc.) so the
+    # same harness measures hashing (offline) and real-model (fastembed /
+    # sentence-transformers) configurations without code changes
+    embedder = build_embedder(settings.embedder, settings.embedding_model, settings.embedding_dim)
     store = MemoryChunkStore()
     raw_dir = settings.raw_dir
     all_chunks = []
@@ -64,7 +67,8 @@ def build_service(config: dict):
     retriever = HybridRetriever(store, embedder)
     service = ClauseGuardService(
         settings=settings, store=store, embedder=embedder, retriever=retriever,
-        reranker=LexicalReranker(), synthesizer=Synthesizer(StubProvider()),
+        reranker=build_reranker(settings.reranker, settings.rerank_model),
+        synthesizer=Synthesizer(StubProvider()),
         cache=MemoryCache())
     return service, all_chunks
 
