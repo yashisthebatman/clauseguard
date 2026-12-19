@@ -1,0 +1,8 @@
+{
+  "recall_at_k": 0.5,
+  "mrr": 0.5,
+  "ndcg_at_5": 0.4,
+  "citation_accuracy": 0.9,
+  "abstention_accuracy": 0.66,
+  "faithfulness_proxy": 0.7
+}
